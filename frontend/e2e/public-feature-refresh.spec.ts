@@ -146,7 +146,7 @@ test("public feature refresh explains alignment, workspace scope and inactivity 
 test("public feature refresh: implementation desk opens four complete solution guides", async ({ page }) => {
   await page.goto("/");
   const desk = page.locator("#agent-implementation");
-  await expect(desk.locator(".agent-row")).toHaveCount(4);
+  await expect(desk.getByRole("link")).toHaveCount(4);
   for (const slug of ["cowork", "dots", "grok", "openbot"]) {
     await desk.locator(`a[href$="/${slug}.html"]`).click();
     await expect(page.locator(".phases li")).toHaveCount(5);

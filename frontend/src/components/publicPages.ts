@@ -8,7 +8,7 @@ export type PublicPage = {
 };
 
 export const PUBLIC_PAGES: readonly PublicPage[] = [
-  { path: "/", name: "Home", section: "Overview", title: "Where are you with AI?",
+  { path: "/", name: "Home", section: "Overview", title: "The work comes first.",
     summary: "AI consulting for service operations. Review one recurring workflow, compare process changes with automation, and take a written funding recommendation to finance.", details: [] },
   { ...CONSULTING_OVERVIEW, section: "Consulting", details: [] },
   ...CONSULTING_OFFERINGS.map(offering => ({

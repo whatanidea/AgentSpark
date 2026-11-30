@@ -1,3 +1,4 @@
+import { appearanceButton } from "./appearance";
 import { expect, test } from "@playwright/test";
 import { PUBLIC_PAGES, publicPage } from "../src/components/publicPages";
 import { MARKETING_ORIGIN, pageMetadata } from "../src/publicMetadata";
@@ -99,7 +100,7 @@ test.describe("public HTML without JavaScript", () => {
   });
 
   test("public HTML keeps every public route reachable through initial document links", async ({ request }) => {
-    const routes = new Set(PUBLIC_PAGES.map(entry => entry.path));
+    const routes = new Set([...PUBLIC_PAGES, ...documents].map(entry => entry.path));
     const pending = ["/"];
     const reached = new Set<string>();
     while (pending.length) {
@@ -108,7 +109,7 @@ test.describe("public HTML without JavaScript", () => {
       const response = await request.get(path);
       expect(response.status()).toBe(200);
       reached.add(path);
-      for (const match of (await response.text()).matchAll(/href="([^"#?]+)(?:[#?][^"]*)?"/g)) {
+      for (const match of (await response.text()).matchAll(/<a\b[^>]*?\shref="([^"#?]+)(?:[#?][^"]*)?"/g)) {
         if (routes.has(match[1]) && !reached.has(match[1])) pending.push(match[1]);
       }
     }
@@ -175,7 +176,7 @@ test("public HTML stays readable during delayed startup and controls work at DOM
   const navigation = page.goto("/", { waitUntil: "domcontentloaded" });
   try {
     await expect.poll(() => requested).toBe(true);
-    await expect(page.locator("#landing-title")).toHaveText("Where are you with AI?");
+    await expect(page.locator("#landing-title")).toHaveText("The work comes first.");
     await expect(page.locator("main")).toBeVisible();
     await expect(page).toHaveTitle("Kaisersol | AI Consulting & Assessment for SMEs");
     await expect(page.getByText("Loading product overview", { exact: false })).toHaveCount(0);
@@ -183,28 +184,35 @@ test("public HTML stays readable during delayed startup and controls work at DOM
     release();
     await navigation;
   }
-  const appearance = page.getByRole("combobox", { name: "Appearance", exact: true });
-  await expect(appearance).toHaveValue("light");
+  const appearance = appearanceButton(page);
+  await expect(appearance).toHaveAccessibleName("Switch to dark mode");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await appearance.selectOption("dark");
+  await appearance.click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await appearance.selectOption("light");
+  await appearance.click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(await page.evaluate(() => localStorage.getItem("agentspark.appearance.v1"))).toBe("light");
   const motion = page.getByRole("button", { name: /Scroll motion/ });
   await expect(motion).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  const ribbon = page.locator(".studio-plate animate");
-  await expect(ribbon).toHaveCount(34);
+  const lens = page.locator(".fw-lens");
+  await expect(lens.locator(".fw-optical-bank")).toHaveCount(3);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(ribbon).toHaveCount(0);
+  await page.getByRole("button",{name:"Pause lens"}).click();
+  await expect.poll(()=>lens.evaluate(el=>el.getAnimations({subtree:true}).every(a=>a.playState==="paused"))).toBe(true);
   await expect(page.locator("h1")).toHaveCount(1);
 });
 
-test("public HTML document aliases keep the same content and canonical metadata after enhancement", async ({ page }) => {
+test("public HTML document aliases redirect permanently and keep canonical metadata after enhancement", async ({ page, request }) => {
   for (const path of ["/", "/platform", "/consulting/readiness"]) {
     const entry = PUBLIC_PAGES.find(candidate => candidate.path === path)!;
-    await page.goto(path === "/" ? "/index.html" : `${path}/index.html`);
+    const aliases = path === "/" ? ["/index.html"] : [`${path}/index.html`, `${path}/`];
+    for (const alias of aliases) {
+      const redirect = await request.get(`${alias}?source=test`, { maxRedirects: 0 });
+      expect(redirect.status()).toBe(308);
+      expect(redirect.headers().location).toBe(`${path}?source=test`);
+    }
+    await page.goto(aliases[0]);
     await expect(page).toHaveTitle(pageMetadata(entry).title);
     await expect(page.locator(".concept-site")).toHaveAttribute("data-page", path);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", MARKETING_ORIGIN + path);

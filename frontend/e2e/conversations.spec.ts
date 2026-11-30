@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectReadable } from "./appearance";
+import { expectReadable, selectTheme } from "./appearance";
 
 const root = (page: Page) => page.getByRole("region", { name: "Conversation workspace", exact: true });
 const composer = (page: Page) => root(page).getByRole("textbox", { name: "Message Kaisersol", exact: true });
@@ -46,8 +46,8 @@ test("Conversation workspace shares the work-story identity in both themes witho
   await page.getByRole("button", { name: "Explore in Chat" }).click();
   await expect(root(page).locator(".chat-journey [aria-current=step]")).toHaveText("01Explore");
   await composer(page).fill("An unsent fictional design check");
-  for (const theme of ["dark", "light"]) {
-    await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption(theme);
+  for (const theme of ["dark", "light"] as const) {
+    await selectTheme(page, theme);
     await expect(composer(page)).toHaveValue("An unsent fictional design check");
     await expect(root(page)).toHaveCSS("background-color", theme === "dark" ? "rgb(22, 32, 33)" : "rgb(252, 253, 249)");
     await expect(root(page).locator(".chat-orb")).toHaveCSS("color", theme === "dark" ? "rgb(193, 253, 127)" : "rgb(48, 93, 62)");

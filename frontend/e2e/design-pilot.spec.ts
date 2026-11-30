@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { publicPage } from "../src/components/publicPages";
-import { expectReadable } from "./appearance";
+import { expectReadable, selectTheme } from "./appearance";
 
 const HOME = "/?design=pilot";
 const READINESS = "/consulting/readiness?design=pilot";
@@ -98,8 +98,8 @@ test("design pilot both pages fit all widths and retain readable text in every s
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const path of [HOME, READINESS]) {
     await page.goto(path);
-    for (const theme of ["light", "dark"]) {
-      await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption(theme);
+    for (const theme of ["light", "dark"] as const) {
+      await selectTheme(page, theme);
       for (const width of [320, 390, 768, 1440]) {
         await page.setViewportSize({ width, height: 1000 });
         for (const tab of await page.getByRole("tab").all()) {
@@ -207,8 +207,8 @@ test("design pilot ambient motion stops immediately for reduced motion and resum
 
 test("design pilot text contrast stays readable even at maximum gradient overlap in both themes", async ({ page }) => {
   await page.goto(HOME);
-  for (const theme of ["light", "dark"]) {
-    await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption(theme);
+  for (const theme of ["light", "dark"] as const) {
+    await selectTheme(page, theme);
     const ratios = await page.locator(".pilot-site").evaluate(element => {
       const style = getComputedStyle(element);
       const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });

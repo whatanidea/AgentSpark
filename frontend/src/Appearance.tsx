@@ -60,19 +60,13 @@ export function useAppearance() {
 }
 
 export function AppearanceControl() {
-  const { preference, theme, choose } = useAppearance();
-  return <label className="appearance-control">
-    <span className="sr-only">Appearance</span>
+  const { theme, choose } = useAppearance();
+  const next = theme === "dark" ? "light" : "dark";
+  const label = `Switch to ${next} mode`;
+  return <button type="button" className="appearance-control" aria-label={label} title={label} onClick={() => choose(next)}>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-      {preference === "system" ? <path d="M3 4h18v13H3zM8 21h8m-4-4v4" />
-        : theme === "dark" ? <path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z" />
+      {next === "dark" ? <path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z" />
           : <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></>}
     </svg>
-    <select value={preference} title={`Appearance: ${preference}`} onChange={event => {
-      if (!isAppearance(event.target.value)) throw new Error("Unknown appearance selection.");
-      choose(event.target.value);
-    }}>
-      <option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option>
-    </select>
-  </label>;
+  </button>;
 }

@@ -2,7 +2,7 @@
 
 ## Current public experience: Consulting first
 
-The Studio homepage opens with “Where are you with AI?” Three buyer paths change the sample deliverable and its ribbon. Below, sources flow horizontally into a linked record and a human-reviewed task. The self-service comparison precedes the four consulting services. Navigation, booking consent, the public example, protected workflow actions and theme choice remain available.
+The Fieldwork homepage opens with “The work comes first.” A layered lens leads into a three-exhibit claims case: conflicting source slips, a manual-versus-assisted comparison, and a human review record. Desktop scroll updates one field note; narrow and short screens show exhibits inline. Engagement diagrams and platform marks link to the detailed guides instead of repeating their copy. Navigation, booking consent, protected workspace entry and theme choice remain available.
 
 - **Home:** visitors can inspect a shortlist, pilot scorecard or team playbook, read the ungated [printable decision brief](../frontend/public/briefs/claim-intake.html), or see what to bring to a first conversation before booking. The fictional examples illustrate methods, not measured customer results.
 - **Consulting:** choose readiness, workspace launch, a workflow pilot or adoption support. Each service describes its outputs, scope and owner; provider comparisons belong on Workspace Launch.

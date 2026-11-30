@@ -10,7 +10,7 @@ import { TechnologyBoundaries } from "./BuyerConfidence";
 import ConsultingContent from "./Consulting";
 import ConsultationBooking, { ConsultationLink } from "./ConsultationBooking";
 import { PageVisual } from "./MarketingVisuals";
-import StudioHome from "./StudioHome";
+import FieldworkHome from "./FieldworkHome";
 import { publicPage } from "./publicPages";
 import { FeaturedCapabilities, PublicCollection, SolutionStory } from "./PublicCollections";
 import { Wordmark } from "./BrandMark";
@@ -108,7 +108,7 @@ export default function Landing({ onStart, onWorkspace, onDiscover, disabled, ha
     <LandingNavigation disabled={disabled} signedIn={signedIn} onWorkspace={onWorkspace} onBook={bookConsultation} />
 
     <main id="landing-main" key={page?.path ?? pathname}>
-      {page?.path.endsWith(".html") ? <DocumentPage path={page.path}/> : home ? <><StudioHome titleRef={title} onBook={bookConsultation} />
+      {page?.path.endsWith(".html") ? <DocumentPage path={page.path}/> : home ? <><FieldworkHome titleRef={title} onBook={bookConsultation}/>
         {message && <p role="status" className="landing-container landing-feedback">{message}</p>}</> : <section id="top" className="marketing-page-hero landing-container" aria-labelledby="landing-title">
         <div className="premium-page-copy">
         <nav className="marketing-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span aria-hidden="true">/</span>
@@ -259,7 +259,9 @@ export default function Landing({ onStart, onWorkspace, onDiscover, disabled, ha
       </section>}
 
       {page && !home && !consultingPage && <nav className="story-next landing-container" aria-label="Continue exploring">
-        <small>Continue exploring</small>{examplePage ? <Link to="/consulting/workflow-pilot">Plan a pilot with an adviser →</Link>
+        <small>Continue exploring</small>{(examplePage || page.path === "/solutions/transformation") &&
+          <Link to="/briefs/claim-intake.html">Read the claims intake decision brief →</Link>}
+        {examplePage ? <Link to="/consulting/workflow-pilot">Plan a pilot with an adviser →</Link>
           : <Link to="/resources/example-assessment">Try the sample assessment →</Link>}</nav>}
     </main>
     <footer className="landing-footer landing-container premium-footer">

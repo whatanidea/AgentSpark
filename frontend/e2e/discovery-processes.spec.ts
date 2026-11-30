@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { join } from "node:path";
-import { expectReadable } from "./appearance";
+import { expectReadable, selectTheme } from "./appearance";
 
 type Identity = { identity: string; token: string };
 type Fixture = {
@@ -100,8 +100,8 @@ test("shared appearance preserves organization settings and stakeholder alignmen
     await page.getByRole("button", { name: "Organizations & teams", exact: true }).click();
     const teamName = page.getByRole("textbox", { name: "Team name", exact: true });
     await teamName.fill("Unsaved fictional team");
-    for (const theme of ["light", "dark"]) {
-      await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption(theme);
+    for (const theme of ["light", "dark"] as const) {
+      await selectTheme(page, theme);
       await expect(teamName).toHaveValue("Unsaved fictional team");
       await expectReadable(page.locator(".portal"));
     }
@@ -112,8 +112,8 @@ test("shared appearance preserves organization settings and stakeholder alignmen
     await page.getByRole("button", { name: "Nominate stakeholder", exact: true }).click();
     const label = page.getByRole("textbox", { name: "Recorded person label", exact: true });
     await label.fill("Unsaved fictional stakeholder");
-    for (const theme of ["light", "dark"]) {
-      await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption(theme);
+    for (const theme of ["light", "dark"] as const) {
+      await selectTheme(page, theme);
       await expect(label).toHaveValue("Unsaved fictional stakeholder");
       await expectReadable(page.locator(".portal"));
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

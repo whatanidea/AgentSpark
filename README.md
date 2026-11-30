@@ -15,8 +15,10 @@ recommendations, an illustrative business case, and a reviewable blueprint.
 all public routes from the same React components and route definitions. The initial
 HTTP response contains the real page content, links, design styles and page-specific
 titles, descriptions and social preview metadata, without requiring JavaScript.
-Home is titled **Kaisersol | Clarity before commitment**. Canonical
-paths resolve against the serving origin, without assuming a production domain.
+Public pages declare canonical URLs on `https://www.kaisersol.com`. Directory
+aliases (`/index.html` and trailing slashes) redirect permanently to the sitemap
+path. Standalone `.html` guides and briefs retain their published URLs. Every
+sitemap page must be reachable from Home through ordinary HTML links.
 
 This is build-time HTML generation followed by a client mount, not runtime SSR
 or hydration. The public document stays readable while its interactive component
@@ -96,7 +98,7 @@ and the diagram's model/hosting labels are illustrative. Current configuration i
   Azure DevOps writes are involved. See the [simulator guide](docs/azure-devops-simulator.md).
 - **Choose a consistent appearance:** public pages, Home, Discovery, assessments
   and team areas share rounded surfaces, local typography and lavender accents.
-  Choose Dark, Light or System using Appearance in the public header or workspace
+  Click the sun or moon icon to switch between Light and Dark in the public header or workspace
   toolbar. The non-sensitive preference is saved in this browser, follows you
   between routes and synchronizes between tabs. System follows changes to the OS
   color scheme; explicit choices take precedence. Dark is the initial default.
