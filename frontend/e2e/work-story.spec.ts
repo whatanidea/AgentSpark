@@ -2,30 +2,22 @@ import { expect, test } from "@playwright/test";
 import { PUBLIC_PAGES } from "../src/components/publicPages";
 
 test.describe("public work story", () => {
-  test("buyer paths update the brief and sources flow left to right with accessible motion", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "no-preference" });
+  test("a concise homepage shows concrete exhibits for each decision", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: /Testing a workflow/ }).click();
-    await expect(page.locator(".studio-plate h2")).toHaveText("A pilot scorecard.");
-    const nodes = page.locator(".studio-track button");
-    const x = await nodes.evaluateAll(elements => elements.map(el => el.getBoundingClientRect().x));
-    expect(x.slice(3).every((v,i)=>v>x[i+2])).toBe(true);
-    await nodes.last().click();
-    await expect(page.locator(".studio-inspect")).toContainText("A person reviews");
-    const trace = page.locator(".studio-lines path").first();
-    const offset = () => trace.evaluate(el=>getComputedStyle(el).strokeDashoffset);
-    const before = await offset();
-    await expect.poll(offset).not.toBe(before);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(trace).toHaveCSS("animation-name","none");
-    await page.getByRole("radio",{name:"Proposed pilot"}).check();
-    await expect(page.locator(".studio-paper")).toContainText("Date mismatch flagged");
+    const words=(await page.locator("main").innerText()).trim().split(/\s+/);
+    expect(words.length).toBeLessThan(275);
+    const cards=page.locator(".fw-chapter");
+    await expect(cards).toHaveCount(3);
+    for (const [i,text] of ["Clinic bill","Minutes + missed flags","Claims lead"].entries()) {
+      await cards.nth(i).evaluate(el=>scrollTo(0,el.getBoundingClientRect().top+scrollY-innerHeight*.35));
+      const sheet=await page.locator(".fw-record").isVisible()?page.locator(".fw-record"):cards.nth(i);
+      await expect(sheet).toContainText(text);
+    }
   });
-  test("the self-service comparison ends before agent implementation", async ({ page }) => {
+  test("engagement diagrams lead to detailed guides", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("#self-service .studio-compare")).toBeAttached();
-    await expect(page.locator("#self-service details, #self-service a")).toHaveCount(0);
-    await expect(page.locator("#self-service + #agent-implementation")).toBeAttached();
+    await expect(page.locator(".fw-offers a svg")).toHaveCount(3);
+    await expect(page.locator("#agent-implementation a img")).toHaveCount(4);
   });
   test("every destination has its own heading, working assets and a fitting layout", async ({ page }) => {
     for (const route of PUBLIC_PAGES) {

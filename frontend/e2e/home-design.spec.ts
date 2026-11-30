@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { PUBLIC_PAGES } from "../src/components/publicPages";
 import { processingResult, watchProcessing } from "./responses";
-import { expectReadable } from "./appearance";
+import { appearanceButton, expectReadable, selectTheme } from "./appearance";
 
 test("shared appearance preserves walkthrough content, links and five stable manual stages", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 956 });
@@ -20,9 +20,9 @@ test("shared appearance preserves walkthrough content, links and five stable man
   const links: (string | null)[][] = [], content: (string | null)[] = [], heights: number[] = [];
   for (const theme of ["dark", "light"] as const) {
     if (theme === "light") {
-      const toggle = page.getByRole("combobox", { name: "Appearance", exact: true });
-      await toggle.focus(); await page.keyboard.press("l"); await page.keyboard.press("Enter");
-      await expect(toggle).toHaveValue("light");
+      const toggle = appearanceButton(page);
+      await toggle.focus(); await page.keyboard.press("Enter");
+      await expect(toggle).toHaveAccessibleName("Switch to dark mode");
       await expect(toggle).toBeFocused();
     }
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
@@ -53,26 +53,26 @@ test("Home design preview fits narrow, tablet and desktop layouts in both themes
   await page.goto("/");
   await expect(page.locator(".concept-site")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  for (const theme of ["dark", "light"]) {
-    if (theme === "light") await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption("light");
+  for (const theme of ["dark", "light"] as const) {
+    if (theme === "light") await selectTheme(page, "light");
     for (const width of [320, 390, 440, 700, 768, 981, 1024, 1440]) {
       await page.setViewportSize({ width, height: 956 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${theme} ${width}px`).toBe(true);
-      const toggle = page.getByRole("combobox", { name: "Appearance", exact: true });
+      const toggle = appearanceButton(page);
       const bounds = (await toggle.boundingBox())!;
       expect(bounds.height).toBeGreaterThanOrEqual(44);
       expect(bounds.width).toBeGreaterThanOrEqual(44);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
       const brand = (await page.getByRole("banner").locator(".landing-brand").boundingBox())!;
       expect(brand.x + brand.width).toBeLessThanOrEqual(bounds.x);
-      await expect(page.locator("#landing-title")).toHaveText("Where are you with AI?");
+      await expect(page.locator("#landing-title")).toHaveText("The work comes first.");
       await expectReadable(page.locator(".concept-site"));
     }
   }
-  const atlas = page.locator("#decision-atlas");
-  await atlas.getByRole("button", { name: "Pause survey" }).click();
+  const atlas = page.locator(".fw-optic");
+  await atlas.getByRole("button", { name: "Pause lens" }).click();
   await expect.poll(() => page.evaluate(() => document.getAnimations().filter(animation => animation.playState === "running").length)).toBe(0);
-  await atlas.getByRole("button", { name: "Play survey" }).click();
+  await atlas.getByRole("button", { name: "Play lens" }).click();
   await expect.poll(() => atlas.evaluate(el => el.getAnimations({subtree:true}).some(a => a.playState === "running"))).toBe(true);
 });
 
@@ -80,8 +80,8 @@ test("public footer keeps a centered, usable grid and an unbroken brand at every
   for (const path of ["/", "/consulting", "/platform", "/resources"]) {
     await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
-    for (const theme of ["dark", "light"]) {
-      await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption(theme);
+    for (const theme of ["dark", "light"] as const) {
+      await selectTheme(page, theme);
       for (const width of [320, 390, 768, 981, 1440, 1920, 2560]) {
         await page.setViewportSize({ width, height: 956 });
         const layout = await page.getByRole("contentinfo").evaluate(footer => {
@@ -123,8 +123,8 @@ test("Home design preview keeps menus and opt-in booking readable, keyboard acce
   const scheduler: string[] = [];
   page.on("request", request => { if (/https:\/\/([^/]+\.)?cal\.com\//.test(request.url())) scheduler.push(request.url()); });
   await page.goto("/");
-  for (const theme of ["dark", "light"]) {
-    if (theme === "light") await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption("light");
+  for (const theme of ["dark", "light"] as const) {
+    if (theme === "light") await selectTheme(page, "light");
     const nav = page.getByRole("navigation", { name: "Product navigation" });
     for (const name of ["Platform", "Solutions", "Resources", "Consulting"]) {
       const menu = nav.getByRole("button", { name, exact: true });
@@ -146,46 +146,47 @@ test("Home design preview keeps menus and opt-in booking readable, keyboard acce
 
 test("shared appearance persists across public routes and the private workspace", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption("light");
+  await selectTheme(page, "light");
   await page.getByRole("contentinfo").getByRole("link", { name: "Platform overview", exact: true }).click();
   for (const path of ["/platform", "/solutions", "/resources", "/workspace"]) {
     if (path !== "/platform") await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    await expect(page.getByRole("combobox", { name: "Appearance", exact: true })).toHaveValue("light");
+    await expect(appearanceButton(page)).toHaveAccessibleName("Switch to dark mode");
     await expect(page.getByRole("heading", { level: 1 }).first()).toHaveCSS("font-family", /^["']?Inter["']?,\s*sans-serif$/);
     if (path !== "/workspace") await expectReadable(page.locator(".editorial-site"));
   }
   await page.goto("/");
-  await expect(page.getByRole("combobox", { name: "Appearance", exact: true })).toHaveValue("light");
+  await expect(appearanceButton(page)).toHaveAccessibleName("Switch to dark mode");
 });
 
 test("shared appearance follows system changes and synchronizes browser tabs without saving identity data", async ({ page, context }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  const control = page.getByRole("combobox", { name: "Appearance", exact: true });
-  await expect(control).toHaveValue("dark");
-  await control.selectOption("system");
+  const control = appearanceButton(page);
+  await expect(control).toHaveAccessibleName("Switch to light mode");
+  await page.evaluate(() => localStorage.setItem("agentspark.appearance.v1", "system"));
+  await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.reload();
-  await expect(control).toHaveValue("system");
+  await expect(control).toHaveAccessibleName("Switch to light mode");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await control.selectOption("light");
+  await control.click();
   await page.emulateMedia({ colorScheme: "light" });
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   const other = await context.newPage();
   await other.goto("/workspace");
-  await expect(other.getByRole("combobox", { name: "Appearance", exact: true })).toHaveValue("light");
-  await control.selectOption("dark");
+  await expect(appearanceButton(other)).toHaveAccessibleName("Switch to dark mode");
+  await control.click();
   await expect(other.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(await page.evaluate(() => Object.entries(localStorage))).toEqual([["agentspark.appearance.v1", "dark"]]);
-  await control.selectOption("light");
+  await control.click();
   await expect(other.locator("html")).toHaveAttribute("data-theme", "light");
   await page.evaluate(() => localStorage.removeItem("agentspark.appearance.v1"));
-  await expect(other.getByRole("combobox", { name: "Appearance", exact: true })).toHaveValue("dark");
+  await expect(appearanceButton(other)).toHaveAccessibleName("Switch to light mode");
   await other.close();
 });
 
@@ -201,7 +202,7 @@ test("shared appearance reconciles preference changes during subscription setup"
     });
   });
   await page.goto("/");
-  await expect(page.getByRole("combobox", { name: "Appearance", exact: true })).toHaveValue("dark");
+  await expect(appearanceButton(page)).toHaveAccessibleName("Switch to light mode");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
@@ -214,7 +215,7 @@ test("shared appearance reports blocked and invalid storage instead of silently 
     };
   });
   await page.goto("/");
-  await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption("light");
+  await selectTheme(page, "light");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.getByRole("alert")).toContainText("could not be saved");
   expect(await page.evaluate(() => localStorage.getItem("agentspark.appearance.v1"))).toBeNull();
@@ -231,7 +232,7 @@ test("shared appearance rejects invalid saved preferences with an explicit recov
   await page.getByRole("button", { name: "Save appearance again", exact: true }).click();
   expect(await page.evaluate(() => localStorage.getItem("agentspark.appearance.v1"))).toBe("dark");
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption("light");
+  await selectTheme(page, "light");
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("agentspark.appearance.v1"))).toBe("light");
 });
@@ -250,7 +251,7 @@ test("shared appearance reports unavailable storage reads and preserves print le
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.emulateMedia({ media: "print" });
   await expect(page.getByRole("heading", { name: "Home", exact: true })).toHaveCSS("color", "rgb(32, 32, 43)");
-  await expect(page.getByRole("combobox", { name: "Appearance", exact: true })).toBeHidden();
+  await expect(appearanceButton(page)).toBeHidden();
 });
 
 test("shared appearance preserves all public-page copy with readable responsive surfaces in both themes", async ({ page }) => {
@@ -261,9 +262,9 @@ test("shared appearance preserves all public-page copy with readable responsive 
   page.on("request", request => {
     if (request.url().includes("/api/") && ["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) writes.push(request.method());
   });
-  for (const theme of ["dark", "light"]) for (const route of PUBLIC_PAGES) {
+  for (const theme of ["dark", "light"] as const) for (const route of PUBLIC_PAGES) {
     await page.goto(route.path);
-    await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption(theme);
+    await selectTheme(page, theme);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     if (theme === "dark") copy.set(route.path, await page.locator("main").textContent());
@@ -282,8 +283,8 @@ test("shared appearance adapts workspace views and keeps unsaved discovery input
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/workspace");
   const nav = page.getByRole("navigation", { name: "Workflow steps" });
-  for (const theme of ["dark", "light"]) {
-    await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption(theme);
+  for (const theme of ["dark", "light"] as const) {
+    await selectTheme(page, theme);
     for (const width of [320, 768, 1440]) {
       await page.setViewportSize({ width, height: 956 });
       for (const label of ["Home", "Discovery engagements", "1 · Enterprise Intake", "Organizations & teams", "Sample Portfolio"]) {
@@ -298,17 +299,17 @@ test("shared appearance adapts workspace views and keeps unsaved discovery input
   await page.getByRole("button", { name: "New discovery engagement", exact: true }).click();
   const title = page.getByRole("textbox", { name: "Engagement title", exact: true });
   await title.fill("Fictional bank appearance draft");
-  await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption("dark");
+  await selectTheme(page, "dark");
   await expect(title).toHaveValue("Fictional bank appearance draft");
   await expectReadable(page.locator(".portal"));
   expect(await page.evaluate(() => sessionStorage.getItem("agentsense.session.v1"))).toBeNull();
 });
 
-for (const theme of ["dark", "light"]) test(`shared appearance keeps assessment analysis and blueprint readable in ${theme}`, async ({ page }) => {
+for (const theme of ["dark", "light"] as const) test(`shared appearance keeps assessment analysis and blueprint readable in ${theme}`, async ({ page }) => {
   test.setTimeout(90000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/workspace");
-  await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption(theme);
+  await selectTheme(page, theme);
   const nav = page.getByRole("navigation", { name: "Workflow steps" });
   await nav.getByRole("button", { name: "1 · Enterprise Intake", exact: true }).click();
   await page.getByRole("button", { name: "🧾 Invoice Approval (Finance)", exact: true }).click();

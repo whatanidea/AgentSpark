@@ -104,7 +104,7 @@ if os.path.isdir(_DIST):
         return FileResponse(os.path.join(_DIST, "index.html"), headers=_NO_CACHE)
 
     @app.get("/{full_path:path}")
-    def spa_fallback(full_path: str):
+    def spa_fallback(full_path: str, request: Request):
         if full_path == "api" or full_path.startswith("api/"):
             return JSONResponse(status_code=404, content={"detail": "Not found."})
         # Public routes have generated documents; private routes retain the SPA.
@@ -118,6 +118,12 @@ if os.path.isdir(_DIST):
         if not contained:
             return JSONResponse(status_code=404, content={"detail": "Not found."})
         if os.path.isfile(candidate):
+            if os.path.basename(candidate) == "index.html":
+                directory = os.path.relpath(os.path.dirname(candidate), _DIST)
+                canonical = "/" if directory == "." else "/" + directory.replace(os.sep, "/")
+                if "/" + full_path != canonical:
+                    query = request.url.query
+                    return RedirectResponse(canonical + ("?" + query if query else ""), status_code=308, headers=_NO_CACHE)
             return FileResponse(candidate, headers=_NO_CACHE if candidate.endswith(".html") else None)
         return _index(200 if full_path.rstrip("/") == "workspace" else 404)
 

@@ -1,4 +1,15 @@
-import { expect, type Locator } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+
+export function appearanceButton(page: Page) {
+  return page.getByRole("button", { name: /^Switch to (dark|light) mode$/ });
+}
+
+export async function selectTheme(page: Page, theme: "dark" | "light") {
+  const control = appearanceButton(page);
+  await expect(control).toBeVisible();
+  if (await control.getAttribute("aria-label") === `Switch to ${theme} mode`) await control.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+}
 
 export async function expectReadable(root: Locator) {
   await expect(async () => {
