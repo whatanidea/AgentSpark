@@ -4,9 +4,9 @@ import { agentSolutions } from "./AgentImplementation";
 import "./FieldworkHome.css";
 
 const chapters = [
-  { title: "Find the delay.", copy: "Is the team reading bills or waiting on the clinic?", tag: "Observe", evidence: "Two dates. One claim.", link: "/consulting/readiness", action: "Explore readiness" },
-  { title: "Test one change.", copy: "Check the same bills with and without AI.", tag: "Test", evidence: "Manual vs. assisted", link: "/consulting/workflow-pilot", action: "Explore pilots" },
-  { title: "Keep the decision human.", copy: "The pilot flags a mismatch. A person decides what happens next.", tag: "Decide", evidence: "Review before release", link: "/consulting/adoption", action: "Explore adoption" },
+  { title: "Deal signed. Who starts the kickoff?", copy: "Sales has the agreement. Delivery has the calendar. The customer waits.", tag: "Today", evidence: "Three places to look.", link: "/consulting/readiness", action: "Map the handoff" },
+  { title: "Friday requested. Monday available.", copy: "Signing triggers an AI-drafted brief. The delivery lead checks both sources before promising a date.", tag: "First workflow", evidence: "Kickoff brief / draft", link: "/consulting/workflow-pilot", action: "Explore the pilot" },
+  { title: "Make the check part of every handoff.", copy: "Kaisersol tests the check on past deals before rollout. Start with one handoff your team repeats every week.", tag: "Next customer", evidence: "A rule worth repeating.", link: "/consulting/readiness", action: "Find your first AI-native workflow" },
 ] as const;
 
 // An original stack of section cuts through a bent, hollow lens.
@@ -27,12 +27,16 @@ const Lens = memo(function Lens() {
   </svg>;
 });
 
+function CustomerRequest() {
+  return <blockquote className="fw-customer-request"><small>Customer email</small>“Can we go live by Friday?”</blockquote>;
+}
+
 function Specimen({index}:{index:number}) {
   const c=chapters[index];
   return <div className="fw-record-sheet"><small>Exhibit 0{index+1} / {c.tag}</small><h2>{c.evidence}</h2>
-    {index===0 ? <div className="fw-slips">{["Claim form","Clinic bill"].map((label,i)=><div key={label}><small>{label}</small><strong>{i?"08":"06"}<span> MAY</span></strong><i aria-hidden="true"/></div>)}</div>
-      : index===1 ? <dl className="fw-ledger"><div><dt>A / Manual</dt><dd>Read both dates</dd></div><div><dt>B / Assisted</dt><dd>Review extracted dates</dd></div><div><dt>Compare</dt><dd>Minutes + missed flags</dd></div></dl>
-      : <dl className="fw-ledger"><div><dt>Decision owner</dt><dd>Claims lead</dd></div><div><dt>Stop condition</dt><dd>Missed flags exceed agreed limit</dd></div><div><dt>Disposition</dt><dd>Hold for review</dd></div></dl>}
+    {index===0 ? <div className="fw-slips">{[["Sales / agreement","Signed"],["Delivery / calendar","Unconfirmed"]].map(([label,value])=><div key={label}><small>{label}</small><b className="fw-slip-status">{value}</b><i aria-hidden="true"/></div>)}</div>
+      : index===1 ? <div className="fw-sources">{[["Friday","Customer email","“Can we go live by Friday?”"],["Monday","Delivery calendar","Friday: fully booked. Monday: launch slot open."]].map(([day,source,excerpt])=><details key={source}><summary><b>{day}</b> {source}</summary><p>{excerpt}</p></details>)}</div>
+      : <dl className="fw-ledger"><div><dt>Trigger</dt><dd>Agreement signed</dd></div><div><dt>Check</dt><dd>Requested date vs. team capacity</dd></div><div><dt>Measure</dt><dd>Time to kickoff · missed commitments</dd></div></dl>}
     </div>;
 }
 
@@ -96,12 +100,12 @@ export default function FieldworkHome({titleRef,onBook}:{titleRef:RefObject<HTML
       </div><div className="fw-optic"><Lens/><div><span>FIG. A &nbsp; / &nbsp; SECTION THROUGH A DECISION</span><button type="button" onClick={()=>setPaused(v=>!v)}>{paused?"Play":"Pause"} lens</button></div></div></div>
       <div className="fw-axis"><span>01 &nbsp; Observe</span><span>02 &nbsp; Experiment</span><span>03 &nbsp; Decide</span></div>
     </section>
-    <section id="field-method" className="fw-method"><div className="fw-index"><span>THE METHOD</span><span>ILLUSTRATIVE CASE &nbsp;/&nbsp; CLAIMS INTAKE</span></div>
+    <section id="field-method" className="fw-method"><div className="fw-index"><span>BECOMING AI-NATIVE</span><span>ILLUSTRATIVE CASE &nbsp;/&nbsp; CUSTOMER KICKOFF</span></div>
       <div className="fw-case-grid"><aside className="fw-record" aria-label="Current field note"><div><span>FIELD NOTES</span><span>0{chapter+1} / 03</span></div>
-        <Specimen key={current.tag} index={chapter}/>
+        <CustomerRequest/><Specimen key={current.tag} index={chapter}/>
         <div className="fw-meter" aria-hidden="true">{chapters.map((c,i)=><i key={c.tag} data-lit={i<=chapter}/>)}</div></aside>
         <div>{chapters.map((c,i)=><article className="fw-chapter" key={c.tag} id={i===1?"claim-review":undefined}><small>0{i+1} &nbsp;/&nbsp; {c.tag}</small><h2>{c.title}</h2><p>{c.copy}</p>
-          <div className="fw-inline-specimen"><Specimen index={i}/></div><a href={c.link}>{c.action} →</a></article>)}</div>
+          <div className="fw-inline-specimen"><CustomerRequest/><Specimen index={i}/></div><a href={c.link}>{c.action} →</a></article>)}</div>
       </div></section>
     <section id="field-engagements" className="fw-engagements"><div className="fw-index"><span>WORK WITH KAISERSOL</span><span>ENGAGEMENT INDEX</span></div>
       <h2 id="engagements">Start with your decision.</h2><div className="fw-offers">{[
