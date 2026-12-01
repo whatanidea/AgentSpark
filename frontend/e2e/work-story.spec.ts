@@ -8,10 +8,15 @@ test.describe("public work story", () => {
     expect(words.length).toBeLessThan(275);
     const cards=page.locator(".fw-chapter");
     await expect(cards).toHaveCount(3);
-    for (const [i,text] of ["Clinic bill","Minutes + missed flags","Claims lead"].entries()) {
+    for (const [i,text] of ["Unconfirmed","Delivery calendar","missed commitments"].entries()) {
       await cards.nth(i).evaluate(el=>scrollTo(0,el.getBoundingClientRect().top+scrollY-innerHeight*.35));
       const sheet=await page.locator(".fw-record").isVisible()?page.locator(".fw-record"):cards.nth(i);
       await expect(sheet).toContainText(text);
+      await expect(sheet.locator(".fw-customer-request")).toContainText("Can we go live by Friday?");
+      if (i===1) {
+        await sheet.locator("summary").filter({hasText:"Delivery calendar"}).click();
+        await expect(sheet.getByText("Friday: fully booked. Monday: launch slot open.")).toBeVisible();
+      }
     }
   });
   test("engagement diagrams lead to detailed guides", async ({ page }) => {
